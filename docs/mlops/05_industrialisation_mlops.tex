@@ -1,0 +1,82 @@
+\chapter{Industrialisation MLOps}
+\label{chap:industrialisation-mlops}
+
+\section{Motivation et périmètre scientifique}
+
+L’industrialisation rend reproductibles la préparation des données, l’entraînement,
+l’évaluation et l’inférence. Elle permet de relier une estimation aux artefacts et
+au protocole qui l’ont produite. Cette traçabilité facilite la vérification du
+benchmark et la démonstration dans un environnement local.
+
+L’axe~1 étudie les variations de volume des hippocampes entre deux visites
+FreeSurfer déjà réalisées. Les volumes de seize autres régions à T0 et T1,
+leurs différences et l’intervalle entre visites forment quarante-neuf variables.
+Les volumes des hippocampes définissent les cibles et sont exclus des entrées.
+L’estimation est rétrospective et relève de la recherche.
+L’axe~2 met à l’épreuve le traitement des volumes 3D sur des fantômes
+géométriques. Le recalage, l’extraction régionale et l’inférence spatiale ont
+ce périmètre synthétique jusqu’à la validation sur des images réellement acquises.
+
+\section{Architecture}
+
+Streamlit propose une interface locale pour présenter les expériences et
+interroger FastAPI. L’API vérifie le contrat d’entrée, charge les artefacts sur
+CPU et applique le normaliseur du benchmark. Le chemin de calcul est partagé
+avec le script d’inférence historique. Les estimations sont exprimées en
+\(\mathrm{mm}^{3}\) et identifiées par une empreinte des fichiers chargés.
+
+Le suivi des expériences repose sur MLflow avec une base SQLite et un stockage
+persistant des artefacts autorisés. Git est prévu pour le code et DVC permet
+de reproduire le flux synthétique à partir d’un cache local. Les images Docker
+contiennent le code et les dépendances. Le service reçoit les modèles par des
+montages en lecture seule. Les interfaces sont publiées sur la boucle locale.
+
+\section{Entraînement, validation et suivi}
+
+Le pipeline contrôle les sources, reconstruit les visites et les paires, puis
+produit une exploration agrégée du train. Il reprend les fonctions de la V3 et
+écrit chaque exécution dans un dossier nouveau. Le mode rapide génère des
+tables fictives. Le mode expérimental exploite les tables locales autorisées,
+conserve les partitions historiques et place les nouveaux participants dans
+l’entraînement. Le test historique demeure réservé. Les scalers sont ajustés
+sur le train et la validation croisée utilise les données de développement.
+
+Les exécutions consignent la graine, les hyperparamètres, la version du code,
+les effectifs, les métriques par côté, les résultats de validation croisée
+et les courbes d’apprentissage agrégées. L’import des résultats de la V3 est
+identifié comme historique. Pour qu’un candidat devienne admissible au
+registre, sa MAE de validation doit être inférieure ou égale à celle de la
+médiane des deux côtés, avec une amélioration stricte sur l’un d’eux.
+Une revue manuelle contrôle la version retenue avant sa mise à disposition.
+
+\section{Déploiement, supervision et tests}
+
+Docker Compose démarre FastAPI, Streamlit, MLflow, Prometheus et Grafana.
+Prometheus collecte les compteurs de requêtes et d’erreurs ainsi que les
+histogrammes de latence. Grafana visualise la disponibilité, les taux d’erreur
+et les quantiles de latence. Le mécanisme de dérive compare les distributions
+observées aux classes agrégées sur le train. Un retour de référence apparié
+est nécessaire pour mesurer la dégradation scientifique.
+
+Les tests vérifient la séparation par participant, l’ordre des variables, les
+dimensions des entrées, la normalisation, la cohérence avec les modèles
+V3, la validation FastAPI et l’intégration Streamlit. La CI utilise des tables
+et fantômes synthétiques et vérifie la construction des images. La comparaison
+locale avec les résultats historiques mobilise des artefacts privés.
+
+\section{Maturité et perspectives}
+
+Le niveau~1 est opérationnel sur le périmètre local, avec un pipeline exécutable et
+une mise à disposition contrôlée. La CI, le registre et la supervision
+constituent des éléments supplémentaires. Le niveau~2 complet demanderait
+des déclenchements automatiques vérifiés, une gestion de la mise en production
+et du retour arrière ainsi qu’un suivi opérationnel de durée suffisante.
+
+Sur le test historique V3, la MAE du GNN est d’environ
+\(76{,}36\,\mathrm{mm}^{3}\) à gauche et \(70{,}37\,\mathrm{mm}^{3}\)
+à droite. La validation croisée ne confirme pas de supériorité systématique.
+Une validation sur cohorte indépendante et une analyse intra-participant
+compléteraient le benchmark FreeSurfer. Pour l’axe~2, les étapes suivantes
+comprennent la réception et le contrôle des images, la validation du
+recalage et des segmentations, puis une comparaison sur des paires et des
+références communes.

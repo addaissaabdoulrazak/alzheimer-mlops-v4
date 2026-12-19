@@ -1,0 +1,30 @@
+schema: '2.0'
+stages:
+  apprentissage_synthetique:
+    cmd: python -m mlops.pipeline --mode synthetique --epochs 2 --folds 3 --out 
+      mlops-runtime/dvc-synthetic
+    deps:
+    - path: alzheimer_gnn/alzheimer_gnn
+      hash: md5
+      md5: 2f32b785cfb12087ffb6844604602a5a.dir
+      size: 37983
+      nfiles: 14
+    - path: mlops
+      hash: md5
+      md5: b2d7ed22784cec2672151b89298bd98a.dir
+      size: 62075
+      nfiles: 11
+    - path: requirements-ml.txt
+      hash: md5
+      md5: 3e88c891712f5eb7e4d80ace8ba1db86
+      size: 56
+    - path: requirements-models.txt
+      hash: md5
+      md5: 93635fc08f5962c2bbda1315e477ea1a
+      size: 80
+    outs:
+    - path: mlops-runtime/dvc-synthetic
+      hash: md5
+      md5: b3dc23192fccfbe414207a146b9df355.dir
+      size: 1349813
+      nfiles: 29

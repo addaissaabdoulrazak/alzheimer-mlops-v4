@@ -1,0 +1,120 @@
+name: alzheimer-v4
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      MODEL_DIR: /srv/models
+      BENCHMARK_DIR: /srv/artifacts/historique
+      AXE2_DIR: /srv/artifacts/axe2
+      DRIFT_REFERENCE: ${DRIFT_REFERENCE:-}
+      DRIFT_ORIGIN: ${DRIFT_ORIGIN:-mesures}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - type: bind
+        source: ${ALZ_ARTIFACTS_DIR:-./mlops-runtime/service}
+        target: /srv/artifacts
+        read_only: true
+      - type: bind
+        source: ${ALZ_MODEL_DIR:-./mlops-runtime/service/historique}
+        target: /srv/models
+        read_only: true
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    networks: [local]
+  streamlit:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    environment:
+      API_URL: http://api:8000
+      MLFLOW_UI_API: http://mlflow:5000
+      PROMETHEUS_UI_API: http://prometheus:9090
+      GRAFANA_UI_API: http://grafana:3000
+      MLFLOW_LINK: http://127.0.0.1:${MLFLOW_PORT:-5000}
+      GRAFANA_LINK: http://127.0.0.1:${GRAFANA_PORT:-3000}
+    ports:
+      - "127.0.0.1:${STREAMLIT_PORT:-8501}:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [local]
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.10.1
+    entrypoint: ["mlflow", "server"]
+    command:
+      - --host=0.0.0.0
+      - --port=5000
+      - --backend-store-uri=sqlite:////mlflow/tracking.db
+      - --artifacts-destination=/mlflow/artifacts
+      - --serve-artifacts
+      - --allowed-hosts=mlflow:5000,localhost,localhost:${MLFLOW_PORT:-5000},127.0.0.1,127.0.0.1:${MLFLOW_PORT:-5000},127.0.0.1:5000
+      - --workers=1
+    environment:
+      MLFLOW_ENABLE_TELEMETRY: "false"
+    ports:
+      - "127.0.0.1:${MLFLOW_PORT:-5000}:5000"
+    volumes:
+      - mlflow:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 120s
+    networks: [local]
+  prometheus:
+    image: prom/prometheus:v3.9.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=7d"]
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [local]
+  grafana:
+    image: grafana/grafana:12.3.1
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    volumes:
+      - grafana:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/alzheimer-dashboards:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+    networks: [local]
+
+networks:
+  local:
+    driver: bridge
+volumes:
+  mlflow:
+  prometheus:
+  grafana:

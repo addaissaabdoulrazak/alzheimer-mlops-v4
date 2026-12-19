@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: Alzheimer
+    type: file
+    options:
+      path: /var/lib/alzheimer-dashboards

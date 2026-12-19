@@ -1,0 +1,18 @@
+{
+  "uid": "alzheimer-v4",
+  "title": "Alzheimer V4 · Supervision locale",
+  "schemaVersion": 39,
+  "tags": ["alzheimer", "local"],
+  "refresh": "10s",
+  "time": {"from": "now-30m", "to": "now"},
+  "panels": [
+    {"id": 1, "type": "stat", "title": "Cible Prometheus joignable", "gridPos": {"x": 0, "y": 0, "w": 6, "h": 5}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"refId": "A", "expr": "up{job=\"alzheimer-api\"}", "instant": true}]},
+    {"id": 2, "type": "stat", "title": "Inférence axe 1 disponible", "gridPos": {"x": 6, "y": 0, "w": 6, "h": 5}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"refId": "A", "expr": "alzheimer_ready", "instant": true}]},
+    {"id": 3, "type": "stat", "title": "Dérive · observations", "gridPos": {"x": 12, "y": 0, "w": 6, "h": 5}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"refId": "A", "expr": "alzheimer_drift_observations", "instant": true}]},
+    {"id": 4, "type": "stat", "title": "Alerte de dérive", "gridPos": {"x": 18, "y": 0, "w": 6, "h": 5}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"refId": "A", "expr": "alzheimer_drift_alert", "instant": true}]},
+    {"id": 5, "type": "timeseries", "title": "Requêtes cumulées par route", "gridPos": {"x": 0, "y": 5, "w": 12, "h": 8}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"refId": "A", "expr": "sum by (route) (alzheimer_http_requests_total)", "legendFormat": "{{route}}"}]},
+    {"id": 6, "type": "timeseries", "title": "Erreurs HTTP · nombre et taux", "gridPos": {"x": 12, "y": 5, "w": 12, "h": 8}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"refId": "A", "expr": "sum(alzheimer_http_requests_total{status=~\"[45]..\"})", "legendFormat": "Erreurs cumulées"}, {"refId": "B", "expr": "100 * sum(rate(alzheimer_http_requests_total{status=~\"[45]..\"}[5m])) / clamp_min(sum(rate(alzheimer_http_requests_total[5m])), 0.000001)", "legendFormat": "Taux en %"}]},
+    {"id": 7, "type": "timeseries", "title": "Latence d’inférence p50 et p95 (ms)", "gridPos": {"x": 0, "y": 13, "w": 12, "h": 8}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"refId": "A", "expr": "1000 * histogram_quantile(0.50, sum by (le, modele) (rate(alzheimer_inference_seconds_bucket[5m])))", "legendFormat": "{{modele}} · p50"}, {"refId": "B", "expr": "1000 * histogram_quantile(0.95, sum by (le, modele) (rate(alzheimer_inference_seconds_bucket[5m])))", "legendFormat": "{{modele}} · p95"}]},
+    {"id": 8, "type": "heatmap", "title": "Distribution des latences d’inférence", "gridPos": {"x": 12, "y": 13, "w": 12, "h": 8}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"refId": "A", "expr": "sum by (le) (rate(alzheimer_inference_seconds_bucket[5m]))", "format": "heatmap", "legendFormat": "{{le}}"}]}
+  ]
+}

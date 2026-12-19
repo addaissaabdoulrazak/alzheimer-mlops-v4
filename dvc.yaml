@@ -1,0 +1,10 @@
+stages:
+  apprentissage_synthetique:
+    cmd: python -m mlops.pipeline --mode synthetique --epochs 2 --folds 3 --out mlops-runtime/dvc-synthetic
+    deps:
+      - requirements-ml.txt
+      - requirements-models.txt
+      - alzheimer_gnn/alzheimer_gnn
+      - mlops
+    outs:
+      - mlops-runtime/dvc-synthetic
