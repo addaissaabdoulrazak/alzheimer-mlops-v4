@@ -2,6 +2,7 @@ import json
 import logging
 import os
 from contextlib import asynccontextmanager
+from importlib.metadata import distribution
 from pathlib import Path
 from time import perf_counter
 
@@ -14,7 +15,6 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Gauge, Histogram, generate_latest
-from swagger_ui_bundle import swagger_ui_path
 
 from alzheimer_gnn.config import MODELS, REGIONS, RESULTS_DIR
 from mlops.contracts import Axis1Input, Axis1Output, Axis2Input, example_payload
@@ -80,6 +80,7 @@ def create_app(model_dir=None, benchmark_dir=None, axis2_dir=None, drift_path=No
     app = FastAPI(title="Alzheimer – Longitudinal Brain Analysis", version="4.0.0",
                   description="Estimation rétrospective en mm³ sur deux visites FreeSurfer. Usage de recherche.",
                   lifespan=lifespan, docs_url=None, redoc_url=None)
+    swagger_ui_path = distribution("swagger-ui-py").locate_file("swagger_ui/static")
     app.mount("/swagger-assets", StaticFiles(directory=swagger_ui_path), name="swagger-assets")
 
     @app.get("/docs", include_in_schema=False)
@@ -87,7 +88,8 @@ def create_app(model_dir=None, benchmark_dir=None, axis2_dir=None, drift_path=No
         return get_swagger_ui_html(openapi_url=app.openapi_url, title=app.title,
                                    swagger_js_url="/swagger-assets/swagger-ui-bundle.js",
                                    swagger_css_url="/swagger-assets/swagger-ui.css",
-                                   swagger_favicon_url="data:,")
+                                   swagger_favicon_url="data:,",
+                                   swagger_ui_parameters={"validatorUrl": None})
 
     @app.middleware("http")
     async def record_request(request: Request, call_next):

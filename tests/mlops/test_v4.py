@@ -104,7 +104,11 @@ def test_endpoints_and_monitoring(service):
     assert len(sources) == 1 and sources[0]["provenance"] == "synthetique_v4"
     assert len(sources[0]["mesures"]["validation"]) == 14
     assert len(sources[0]["mesures"]["validation_croisee"]) == 14
-    assert service.get("/docs").status_code == 200 and service.get("/swagger-assets/swagger-ui-bundle.js").status_code == 200
+    assert service.get("/docs").status_code == 200
+    assert service.get("/openapi.json").json()["openapi"] == "3.1.0"
+    swagger_bundle = service.get("/swagger-assets/swagger-ui-bundle.js")
+    assert swagger_bundle.status_code == 200
+    assert b"isOAS31" in swagger_bundle.content
     assert service.post("/predict/axe1", json=EXAMPLE).is_success
     assert service.post("/predict/axe1", json={}).status_code == 422
     assert service.get("/url-a-ne-pas-collecter").status_code == 404
